@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<!--
+    =====================================================================================
+    ФАЙЛ: public/prebuilt-builds.html
+    РОЛЬ: Страница с готовыми сборками ПК (предустановленные конфигурации).
+          Разделена на категории: игровые, офисные, рабочие станции.
+          Пользователь может посмотреть состав сборки, загрузить её в конфигуратор
+          или экспортировать в PDF.
+    ВЗАИМОДЕЙСТВИЕ: JavaScript-файл /js/prebuilt-builds.js управляет логикой.
+    =====================================================================================
+-->
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Готовые сборки ПК - Конфигуратор</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- ===================================================================== -->
+    <!-- ШАПКА САЙТА (НАВИГАЦИЯ)                                               -->
+    <!-- ===================================================================== -->
+    <header>
+        <nav class="navbar">
+            <div class="container">
+                <a href="/" class="logo">PC Configurator</a>
+                <button class="burger-menu" id="burger-btn">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <ul class="nav-links" id="nav-links">
+                    <li><a href="/"><i class="fas fa-home"></i> Главная</a></li>
+                    <li><a href="/configurator"><i class="fas fa-tools"></i> Собрать ПК</a></li>
+                    <li><a href="/prebuilt-builds"><i class="fas fa-box"></i> Готовые сборки</a></li>
+                    <li><a href="/masters"><i class="fas fa-users"></i> Мастера</a></li>
+                    <li><a href="/my-configurations"><i class="fas fa-save"></i> Мои сборки</a></li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- ОСНОВНОЕ СОДЕРЖИМОЕ                                                     -->
+    <!-- ===================================================================== -->
+    <main class="container">
+        <h1 class="page-title">Готовые сборки ПК</h1>
+        <p class="page-description">Выберите оптимальную конфигурацию для ваших задач</p>
+        
+        <!-- Контейнер для всех категорий и сборок (заполняется динамически через JavaScript) -->
+        <div class="builds-container" id="builds-container">
+            <!-- Индикатор загрузки (показывается во время запроса к API) -->
+            <div class="loading-spinner">
+                <i class="fas fa-spinner fa-spin fa-2x"></i>
+                <p>Загрузка готовых сборок...</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- МОДАЛЬНОЕ ОКНО ДЛЯ ПРОСМОТРА ДЕТАЛЕЙ СБОРКИ                            -->
+    <!-- ===================================================================== -->
+    <!-- Появляется при нажатии на кнопку "Подробнее" в карточке сборки -->
+    <div id="build-modal" class="modal">
+        <!-- max-width и max-height заданы inline-стилями, чтобы модальное окно было большим -->
+        <div class="modal-content" style="max-width: 900px; max-height: 90vh; overflow-y: auto;">
+            <h3 id="modal-title"><i class="fas fa-desktop"></i> Детали сборки</h3>
+            <!-- Контейнер для динамического содержимого (описание, компоненты, цена) -->
+            <div id="build-details-content"></div>
+            <div class="modal-actions">
+                <button id="close-build-modal" class="btn btn-secondary">Закрыть</button>
+                <button id="load-build" class="btn btn-primary">Загрузить в конфигуратор</button>
+                <button id="export-build-pdf" class="btn btn-primary">Экспорт в PDF</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- ПОДВАЛ САЙТА                                                          -->
+    <!-- ===================================================================== -->
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 Конфигуратор ПК. Все права не защищены.</p>
+        </div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- ПОДКЛЮЧЕНИЕ JAVASCRIPT                                                -->
+    <!-- ===================================================================== -->
+    <script src="/js/prebuilt-builds.js"></script>
+    <script src="/js/burger.js"></script>
+</body>
+</html>

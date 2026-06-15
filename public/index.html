@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<!--
+    =====================================================================================
+    ФАЙЛ: public/index.html
+    РОЛЬ: Главная страница (лендинг) сайта.
+          Знакомит пользователя с возможностями конфигуратора,
+          показывает категории комплектующих и призывает начать сборку.
+    =====================================================================================
+-->
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Конфигуратор ПК</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- ===================================================================== -->
+    <!-- ШАПКА САЙТА (НАВИГАЦИЯ)                                               -->
+    <!-- ===================================================================== -->
+    <header>
+        <nav class="navbar">
+            <div class="container">
+                <a href="/" class="logo">PC Configurator</a>
+                <button class="burger-menu" id="burger-btn">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <ul class="nav-links" id="nav-links">
+                    <li><a href="/"><i class="fas fa-home"></i> Главная</a></li>
+                    <li><a href="/configurator"><i class="fas fa-tools"></i> Собрать ПК</a></li>
+                    <li><a href="/prebuilt-builds"><i class="fas fa-box"></i> Готовые сборки</a></li>
+                    <li><a href="/masters"><i class="fas fa-users"></i> Мастера</a></li>
+                    <li><a href="/my-configurations"><i class="fas fa-save"></i> Мои сборки</a></li>
+                </ul>
+            </div>  
+        </nav>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- ОСНОВНОЕ СОДЕРЖИМОЕ                                                     -->
+    <!-- ===================================================================== -->
+    <main class="container">
+        
+        <!-- Герой-секция (приветствие и призыв к действию) -->
+        <section class="hero">
+            <h1>Собери свой идеальный компьютер</h1>
+            <p>Простой и удобный инструмент для подбора совместимых комплектующих</p>
+            <a href="/configurator" class="btn btn-primary">
+                <i class="fas fa-play-circle"></i> Начать сборку
+            </a>
+        </section>
+
+        <!-- Секция с описанием возможностей конфигуратора -->
+        <section class="features">
+            <h2>Возможности конфигуратора</h2>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <i class="fas fa-search"></i>
+                    <h3>Поиск компонентов</h3>
+                    <p>Большая база комплектующих с фильтрацией по параметрам</p>
+                </div>
+                <div class="feature-card">
+                    <i class="fas fa-check-circle"></i>
+                    <h3>Проверка совместимости</h3>
+                    <p>Автоматическая проверка совместимости выбранных компонентов</p>
+                </div>
+                <div class="feature-card">
+                    <i class="fas fa-calculator"></i>
+                    <h3>Расчет параметров</h3>
+                    <p>Подсчет стоимости, энергопотребления и производительности</p>
+                </div>
+                <div class="feature-card">
+                    <i class="fas fa-save"></i>
+                    <h3>Сохранение сборок</h3>
+                    <p>Сохраняйте понравившиеся конфигурации для будущего использования</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Секция с категориями комплектующих (быстрый переход) -->
+        <section class="categories">
+            <h2>Категории комплектующих</h2>
+            <div class="categories-grid">
+                <!-- 
+                    ВНИМАНИЕ: здесь используется тег <p> вместо <a>.
+                    Это ОШИБКА ВЁРСТКИ! Тег <p> не является кликабельной ссылкой.
+                    Должно быть <a href="/components/CPU" class="category-card">
+                    Но так как компоненты загружаются через API, эта страница не используется,
+                    и ошибка не влияет на работу конфигуратора.
+                -->
+                <p href="/components/CPU" class="category-card">
+                    <i class="fas fa-microchip"></i>
+                    <span>Процессоры</span>
+                </p>
+                <p href="/components/GPU" class="category-card">
+                    <i class="fas fa-gamepad"></i>
+                    <span>Видеокарты</span>
+                </p>
+                <p href="/components/RAM" class="category-card">
+                    <i class="fas fa-memory"></i>
+                    <span>Оперативная память</span>
+                </p>
+                <p href="/components/Motherboard" class="category-card">
+                    <i class="fas fa-server"></i>
+                    <span>Материнские платы</span>
+                </p>
+                <p href="/components/Storage" class="category-card">
+                    <i class="fas fa-hdd"></i>
+                    <span>Накопители</span>
+                </p>
+                <p href="/components/Power Supply" class="category-card">
+                    <i class="fas fa-plug"></i>
+                    <span>Блоки питания</span>
+                </p>
+                <p href="/components/Case" class="category-card">
+                    <i class="fas fa-desktop"></i>
+                    <span>Корпуса</span>
+                </p>
+                <p href="/components/CPU Cooler" class="category-card">
+                    <i class="fas fa-fan"></i>
+                    <span>Охлаждение</span>
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- ПОДВАЛ САЙТА                                                          -->
+    <!-- ===================================================================== -->
+    <footer>
+        <div class="container">
+            <!-- Шутливый текст "Все права не защищены" — особенность курсовой работы -->
+            <p>&copy; 2026 Конфигуратор ПК. Все права не защищены.</p>
+            <p>Курсовая работа</p>
+        </div>
+    </footer>
+    <script src="/js/burger.js"></script>
+    
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<!--
+    =====================================================================================
+    ФАЙЛ: public/admin-dashboard.html
+    РОЛЬ: Панель управления администратора.
+          Позволяет выполнять CRUD операции с компонентами:
+            - просмотр списка компонентов по категориям
+            - добавление новых компонентов
+            - редактирование существующих
+            - удаление компонентов
+    ДОСТУП: Только после авторизации (проверка токена на фронтенде).
+    ВЗАИМОДЕЙСТВИЕ: JavaScript-файл /js/admin-dashboard.js управляет логикой.
+    =====================================================================================
+-->
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админ-панель - Управление комплектующими</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- ===================================================================== -->
+    <!-- ВЕРХНЯЯ ПАНЕЛЬ АДМИНКИ                                                -->
+    <!-- ===================================================================== -->
+    <div class="admin-header">
+        <div class="container">
+            <h2><i class="fas fa-shield-alt"></i> Админ-панель</h2>
+            <!-- Кнопка выхода из админки (очищает токен и перенаправляет на страницу входа) -->
+            <button class="logout-btn" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Выход</button>
+        </div>
+    </div>
+    
+    <!-- ===================================================================== -->
+    <!-- ОСНОВНОЕ СОДЕРЖИМОЕ АДМИНКИ                                           -->
+    <!-- ===================================================================== -->
+    <div class="container">
+        <!-- Навигация по категориям (заполняется динамически через JavaScript) -->
+        <div class="admin-nav" id="admin-nav"></div>
+        
+        <!-- Таблица с компонентами выбранной категории -->
+        <div class="components-table">
+            <!-- Заголовок с названием категории и кнопкой добавления -->
+            <div style="padding: 1rem; display: flex; justify-content: space-between; align-items: center;">
+                <h3 id="category-title">Комплектующие</h3>
+                <!-- Кнопка добавления нового компонента -->
+                <button class="btn btn-primary" onclick="showAddModal()">
+                    <i class="fas fa-plus"></i> Добавить
+                </button>
+            </div>
+            <!-- Контейнер для таблицы компонентов (заполняется динамически) -->
+            <div id="components-list"></div>
+        </div>
+    </div>
+    
+    <!-- ===================================================================== -->
+    <!-- МОДАЛЬНОЕ ОКНО ДЛЯ ДОБАВЛЕНИЯ/РЕДАКТИРОВАНИЯ КОМПОНЕНТА                -->
+    <!-- ===================================================================== -->
+    <div id="edit-modal" class="modal">
+        <div class="modal-content">
+            <h3 id="modal-title">Добавить компонент</h3>
+            
+            <!-- Форма для ввода/редактирования данных компонента -->
+            <form id="component-form">
+                <!-- Скрытое поле для ID компонента (заполняется при редактировании) -->
+                <input type="hidden" id="component-id">
+                
+                <div class="form-row">
+                    <label>Название</label>
+                    <input type="text" id="comp-name" required>
+                </div>
+                
+                <div class="form-row">
+                    <label>Производитель</label>
+                    <select id="comp-manufacturer" required></select>
+                </div>
+                
+                <div class="form-row">
+                    <label>Категория</label>
+                    <select id="comp-category" required></select>
+                </div>
+                
+                <div class="form-row">
+                    <label>Цена (руб.)</label>
+                    <input type="number" id="comp-price" step="0.01" required>
+                </div>
+                
+                <div class="form-row">
+                    <label>Энергопотребление (Вт)</label>
+                    <input type="number" id="comp-power" value="0">
+                </div>
+                
+                <div class="form-row">
+                    <label>Год выпуска</label>
+                    <input type="number" id="comp-year" value="2023">
+                </div>
+                
+                <div class="form-row">
+                    <label>Описание</label>
+                    <textarea id="comp-description" rows="3"></textarea>
+                </div>
+                
+                <div class="form-row">
+                    <label>URL изображения</label>
+                    <input type="text" id="comp-image">
+                </div>
+                
+                <!-- Кнопки модального окна -->
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="hideModal()">Отмена</button>
+                    <button type="submit" class="btn btn-primary">Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- ===================================================================== -->
+    <!-- ПОДКЛЮЧЕНИЕ JAVASCRIPT                                                -->
+    <!-- ===================================================================== -->
+    <script src="/js/admin-dashboard.js"></script>
+</body>
+</html>

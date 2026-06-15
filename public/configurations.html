@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<!--
+    =====================================================================================
+    ФАЙЛ: public/configurations.html
+    РОЛЬ: Страница со списком сохранённых конфигураций пользователя.
+          Позволяет просматривать, загружать в редактор, удалять сборки
+          и экспортировать их в PDF.
+    ВЗАИМОДЕЙСТВИЕ: JavaScript-файл /js/configurations.js управляет логикой.
+    =====================================================================================
+-->
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мои сборки - Конфигуратор ПК</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- ===================================================================== -->
+    <!-- ШАПКА САЙТА (НАВИГАЦИЯ)                                               -->
+    <!-- ===================================================================== -->
+    <header>
+        <nav class="navbar">
+            <div class="container">
+                <a href="/" class="logo">PC Configurator</a>
+                <button class="burger-menu" id="burger-btn">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <ul class="nav-links" id="nav-links">
+                    <li><a href="/"><i class="fas fa-home"></i> Главная</a></li>
+                    <li><a href="/configurator"><i class="fas fa-tools"></i> Собрать ПК</a></li>
+                    <li><a href="/prebuilt-builds"><i class="fas fa-box"></i> Готовые сборки</a></li>
+                    <li><a href="/masters"><i class="fas fa-users"></i> Мастера</a></li>
+                    <li><a href="/my-configurations"><i class="fas fa-save"></i> Мои сборки</a></li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- ОСНОВНОЕ СОДЕРЖИМОЕ                                                     -->
+    <!-- ===================================================================== -->
+    <main class="container">
+        <h1 class="page-title">Мои сохраненные сборки</h1>
+        
+        <div class="configurations-container">
+            
+            <!-- Шапка с элементами управления (поиск, обновление) -->
+            <div class="configurations-header">
+                <!-- Блок поиска и очистки -->
+                <div class="search-filter">
+                    <!-- Поле для ввода текста поиска (фильтрация по названию сборки) -->
+                    <input type="text" id="search-config" placeholder="Поиск по названию...">
+                    <!-- Кнопка очистки поля поиска -->
+                    <button id="clear-search" class="btn btn-small btn-secondary">
+                        <i class="fas fa-times"></i> Очистить
+                    </button>
+                </div>
+                <!-- Кнопка обновления списка (повторно загружает конфигурации с сервера) -->
+                <button id="refresh-configs" class="btn btn-primary">
+                    <i class="fas fa-sync-alt"></i> Обновить
+                </button>
+            </div>
+
+            <!-- Контейнер для списка конфигураций (заполняется динамически через JavaScript) -->
+            <div class="configurations-list" id="configurations-list">
+                <!-- Индикатор загрузки (показывается во время запроса к API) -->
+                <div class="loading">
+                    <i class="fas fa-spinner fa-spin"></i> Загрузка сохраненных сборок...
+                </div>
+            </div>
+
+            <!-- Сообщение, отображаемое когда нет ни одной сохранённой конфигурации -->
+            <div class="no-configurations" id="no-configurations" style="display: none;">
+                <div class="empty-state">
+                    <i class="fas fa-folder-open fa-3x"></i>
+                    <h3>Нет сохраненных сборок</h3>
+                    <p>Вы еще не сохранили ни одной конфигурации</p>
+                    <!-- Кнопка для перехода в конфигуратор и создания новой сборки -->
+                    <a href="/configurator" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> Создать сборку
+                    </a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- МОДАЛЬНОЕ ОКНО ДЛЯ ПРОСМОТРА ДЕТАЛЕЙ КОНФИГУРАЦИИ                       -->
+    <!-- ===================================================================== -->
+    <!-- Появляется при нажатии на кнопку "Просмотр" в карточке конфигурации -->
+    <div id="view-config-modal" class="modal">
+        <!-- max-width и max-height заданы inline-стилями, чтобы модальное окно было большим -->
+        <div class="modal-content" style="max-width: 800px; max-height: 90vh; overflow-y: auto;">
+            <h3><i class="fas fa-eye"></i> Детали сборки</h3>
+            <!-- Контейнер для динамического содержимого (название, компоненты, цена) -->
+            <div id="config-details-content"></div>
+            <div class="modal-actions">
+                <button id="close-view-modal" class="btn btn-primary">Закрыть</button>
+                <button id="export-pdf" class="btn btn-secondary">
+                    <i class="fas fa-file-pdf"></i> Экспорт в PDF
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- ПОДВАЛ САЙТА                                                          -->
+    <!-- ===================================================================== -->
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 Конфигуратор ПК. Все права не защищены.</p>
+        </div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- ПОДКЛЮЧЕНИЕ JAVASCRIPT                                                -->
+    <!-- ===================================================================== -->
+    <script src="/js/configurations.js"></script>
+    <script src="/js/burger.js"></script>
+</body>
+</html>

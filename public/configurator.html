@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<!--
+    =====================================================================================
+    ФАЙЛ: public/configurator.html
+    РОЛЬ: Основная страница конфигуратора ПК.
+          Содержит интерфейс для выбора компонентов, фильтрации,
+          проверки совместимости и сохранения сборок.
+    ВЗАИМОДЕЙСТВИЕ: JavaScript-файл /js/configurator.js управляет всей логикой.
+    =====================================================================================
+-->
+<html lang="ru">
+<head>
+    <!-- Кодировка UTF-8 для поддержки кириллицы -->
+    <meta charset="UTF-8">
+    
+    <!-- Viewport для адаптивного отображения на мобильных устройствах -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- Заголовок страницы (отображается во вкладке браузера) -->
+    <title>Сборка ПК - Конфигуратор</title>
+    
+    <!-- Подключение основных стилей проекта -->
+    <link rel="stylesheet" href="/css/style.css">
+    
+    <!-- Font Awesome 6 — библиотека иконок (используется везде: в кнопках, карточках, навигации) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- ===================================================================== -->
+    <!-- ШАПКА САЙТА (НАВИГАЦИОННАЯ ПАНЕЛЬ)                                    -->
+    <!-- ===================================================================== -->
+    <header>
+        <nav class="navbar">
+            <div class="container">
+                <a href="/" class="logo">PC Configurator</a>
+                <button class="burger-menu" id="burger-btn">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <ul class="nav-links" id="nav-links">
+                    <li><a href="/"><i class="fas fa-home"></i> Главная</a></li>
+                    <li><a href="/configurator"><i class="fas fa-tools"></i> Собрать ПК</a></li>
+                    <li><a href="/prebuilt-builds"><i class="fas fa-box"></i> Готовые сборки</a></li>
+                    <li><a href="/masters"><i class="fas fa-users"></i> Мастера</a></li>
+                    <li><a href="/my-configurations"><i class="fas fa-save"></i> Мои сборки</a></li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- ОСНОВНОЕ СОДЕРЖИМОЕ СТРАНИЦЫ                                          -->
+    <!-- ===================================================================== -->
+    <main class="container">
+        <!-- Заголовок страницы -->
+        <h1 class="page-title">Конфигуратор ПК</h1>
+        
+        <!-- Контейнер с двумя колонками: боковая панель (сводка) и основная часть (выбор компонентов) -->
+        <div class="configurator-container">
+            
+            <!-- ============================================================= -->
+            <!-- ЛЕВАЯ КОЛОНКА: Сводка сборки и статус совместимости           -->
+            <!-- ============================================================= -->
+            <div class="configurator-sidebar">
+                
+                <!-- Блок с выбранными компонентами и итоговыми показателями -->
+                <div class="build-summary">
+                    <h3><i class="fas fa-list-check"></i> Сборка</h3>
+                    
+                    <!-- Контейнер для динамического списка выбранных компонентов -->
+                    <!-- Заполняется через JavaScript при выборе/удалении компонентов -->
+                    <div id="selected-components">
+                        <p class="empty-message">Выберите компоненты для сборки</p>
+                    </div>
+                    
+                    <!-- Блок с итоговой статистикой: стоимость, энергопотребление, производительность -->
+                    <div class="summary-stats">
+                        <div class="stat-item">
+                            <span>Стоимость:</span>
+                            <span id="total-price">0 руб.</span>
+                        </div>
+                        <div class="stat-item">
+                            <span>Энергопотребление:</span>
+                            <span id="total-power">0 Вт</span>
+                        </div>
+                        <div class="stat-item">
+                            <span>Производительность:</span>
+                            <span id="performance-score">0 баллов</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Кнопки действий -->
+                    <div class="summary-actions">
+                        <!-- Кнопка проверки совместимости (вызывает API /api/check-compatibility) -->
+                        <button id="check-compatibility" class="btn btn-secondary">
+                            <i class="fas fa-check-circle"></i> Проверить совместимость
+                        </button>
+                        <!-- Кнопка сохранения сборки (активируется только когда выбрано минимум 3 компонента) -->
+                        <button id="save-configuration" class="btn btn-primary" disabled>
+                            <i class="fas fa-save"></i> Сохранить сборку
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Блок для отображения статуса совместимости (результаты проверки) -->
+                <div class="compatibility-status" id="compatibility-status">
+                    <h4><i class="fas fa-info-circle"></i> Статус совместимости</h4>
+                    <p class="status-message">Выберите компоненты для проверки</p>
+                </div>
+            </div>
+
+            <!-- ============================================================= -->
+            <!-- ПРАВАЯ КОЛОНКА: Выбор компонентов с фильтрацией                -->
+            <!-- ============================================================= -->
+            <div class="configurator-main">
+                <div class="component-selector">
+                    <h3>Выбор компонентов</h3>
+                    
+                    <!-- Вкладки категорий компонентов (8 основных категорий) -->
+                    <!-- При клике на вкладку переключается текущая категория и загружаются соответствующие компоненты -->
+                    <div class="category-tabs">
+                        <button class="category-tab active" data-category="CPU">
+                            <i class="fas fa-microchip"></i> Процессор
+                        </button>
+                        <button class="category-tab" data-category="Motherboard">
+                            <i class="fas fa-server"></i> Материнская плата
+                        </button>
+                        <button class="category-tab" data-category="GPU">
+                            <i class="fas fa-gamepad"></i> Видеокарта
+                        </button>
+                        <button class="category-tab" data-category="RAM">
+                            <i class="fas fa-memory"></i> ОЗУ
+                        </button>
+                        <button class="category-tab" data-category="Storage">
+                            <i class="fas fa-hdd"></i> Накопитель
+                        </button>
+                        <button class="category-tab" data-category="Power Supply">
+                            <i class="fas fa-plug"></i> Блок питания
+                        </button>
+                        <button class="category-tab" data-category="Case">
+                            <i class="fas fa-desktop"></i> Корпус
+                        </button>
+                        <button class="category-tab" data-category="CPU Cooler">
+                            <i class="fas fa-fan"></i> Охлаждение
+                        </button>
+                    </div>
+
+                    <!-- Блок фильтрации компонентов (производитель, цена) -->
+                    <div class="component-filters">
+                        <!-- Фильтр по производителю (заполняется динамически через API /api/manufacturers) -->
+                        <div class="filter-group">
+                            <label for="manufacturer-filter">Производитель:</label>
+                            <select id="manufacturer-filter">
+                                <option value="">Все</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Фильтр по минимальной цене -->
+                        <div class="filter-group">
+                            <label for="price-min">Цена от:</label>
+                            <input type="number" id="price-min" min="0" max="500000" step="1000" value="0">
+                        </div>
+                        
+                        <!-- Фильтр по максимальной цене -->
+                        <div class="filter-group">
+                            <label for="price-max">Цена до:</label>
+                            <input type="number" id="price-max" min="0" max="500000" step="1000" value="100000">
+                        </div>
+                        
+                        <!-- Кнопка применения фильтров (загружает компоненты с новыми параметрами) -->
+                        <button id="apply-filters" class="btn btn-small">
+                            <i class="fas fa-filter"></i> Применить
+                        </button>
+                        
+                        <!-- Кнопка сброса фильтров (возвращает значения по умолчанию) -->
+                        <button id="clear-filters" class="btn btn-small btn-secondary">
+                            <i class="fas fa-times"></i> Сбросить
+                        </button>
+                    </div>
+
+                    <!-- Контейнер для списка компонентов (заполняется динамически через JavaScript) -->
+                    <!-- Во время загрузки отображается индикатор "Загрузка компонентов..." -->
+                    <div class="components-list" id="components-list">
+                        <div class="loading">
+                            <i class="fas fa-spinner fa-spin"></i> Загрузка компонентов...
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- ПОДВАЛ САЙТА                                                          -->
+    <!-- ===================================================================== -->
+    <footer>
+        <div class="container">
+            <!-- Копирайт (шутливое "Все права не защищены" — особенность курсовой работы) -->
+            <p>&copy; 2026 Конфигуратор ПК. Все права не защищены.</p>
+        </div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- МОДАЛЬНОЕ ОКНО ДЛЯ СОХРАНЕНИЯ КОНФИГУРАЦИИ                             -->
+    <!-- ===================================================================== -->
+    <!-- Появляется при нажатии на кнопку "Сохранить сборку" -->
+    <div id="save-modal" class="modal">
+        <div class="modal-content">
+            <h3><i class="fas fa-save"></i> Сохранить конфигурацию</h3>
+            
+            <!-- Поле ввода названия сборки -->
+            <div class="form-group">
+                <label for="config-name">Название сборки:</label>
+                <input type="text" id="config-name" placeholder="Например: Игровой ПК 2025">
+            </div>
+
+            <!-- Прогресс-бар для генерации PDF (изначально скрыт, показывается во время сохранения) -->
+            <div id="pdf-progress" style="display: none; margin: 20px 0;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                    <span>Генерация PDF...</span>
+                    <span id="progress-percent">0%</span>
+                </div>
+                <div style="width: 100%; height: 10px; background: #f0f0f0; border-radius: 5px; overflow: hidden;">
+                    <div id="progress-bar" style="width: 0%; height: 100%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); transition: width 0.3s;"></div>
+                </div>
+            </div>
+
+            <!-- Кнопки модального окна -->
+            <div class="modal-actions">
+                <button id="cancel-save" class="btn btn-secondary">Отмена</button>
+                <button id="confirm-save" class="btn btn-primary">Сохранить</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- ПОДКЛЮЧЕНИЕ JAVASCRIPT                                                -->
+    <!-- ===================================================================== -->
+    <!-- Основной скрипт конфигуратора (содержит класс PCConfigurator) -->
+    <script src="/js/configurator.js"></script>
+    <script src="/js/burger.js"></script>
+</body>
+</html>

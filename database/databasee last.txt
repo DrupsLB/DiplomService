@@ -1,0 +1,771 @@
+-- Сначала удалим существующую базу и создадим заново
+DROP DATABASE IF EXISTS pc_configurator;
+CREATE DATABASE pc_configurator;
+USE pc_configurator;
+
+-- Таблица производителей
+CREATE TABLE manufacturers (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(100) NOT NULL UNIQUE,
+    country VARCHAR(50),
+    website VARCHAR(255),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Таблица категорий комплектующих
+CREATE TABLE categories (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(50) NOT NULL UNIQUE,
+    description TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Основная таблица комплектующих (общие поля)
+CREATE TABLE components (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(255) NOT NULL,
+    manufacturer_id INT NOT NULL,
+    category_id INT NOT NULL,
+    price DECIMAL(10, 2) NOT NULL,
+    release_year YEAR,
+    image_url VARCHAR(500),
+    description TEXT,
+    power_consumption INT, -- в ваттах
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    
+    FOREIGN KEY (manufacturer_id) REFERENCES manufacturers(id),
+    FOREIGN KEY (category_id) REFERENCES categories(id),
+    INDEX idx_category (category_id),
+    INDEX idx_manufacturer (manufacturer_id)
+);
+
+-- Таблица видеокарт
+CREATE TABLE gpus (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    component_id INT UNIQUE NOT NULL,
+    gpu_clock_speed INT NOT NULL, -- МГц
+    memory_size INT NOT NULL, -- МБ
+    memory_clock_speed INT NOT NULL, -- МГц
+    memory_type VARCHAR(20), -- GDDR6, GDDR6X и т.д.
+    interface VARCHAR(20) NOT NULL, -- PCI-E 4.0, PCI-E 5.0
+    video_outputs JSON, -- JSON с типами и количеством разъёмов
+    length INT, -- мм
+    width INT, -- мм
+    thickness INT, -- мм (толщина в слотах)
+    
+    FOREIGN KEY (component_id) REFERENCES components(id) ON DELETE CASCADE
+);
+
+-- Таблица процессоров
+CREATE TABLE cpus (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    component_id INT UNIQUE NOT NULL,
+    socket VARCHAR(50) NOT NULL,
+    cores INT NOT NULL,
+    threads INT NOT NULL,
+    base_clock DECIMAL(4,2) NOT NULL, -- ГГц
+    boost_clock DECIMAL(4,2),
+    cache_size INT, -- МБ
+    tdp INT NOT NULL, -- тепловыделение, Вт
+    lithography INT, -- нм
+    has_integrated_gpu BOOLEAN DEFAULT FALSE,
+    
+    FOREIGN KEY (component_id) REFERENCES components(id) ON DELETE CASCADE
+);
+
+-- Таблица оперативной памяти
+CREATE TABLE rams (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    component_id INT UNIQUE NOT NULL,
+    memory_type VARCHAR(20) NOT NULL, -- DDR4, DDR5
+    capacity INT NOT NULL, -- общий объём в ГБ
+    modules_count INT NOT NULL, -- количество модулей в комплекте
+    module_capacity INT NOT NULL, -- объём одного модуля в ГБ
+    frequency INT NOT NULL, -- МГц
+    timings VARCHAR(50), -- CL16-18-18-38
+    voltage DECIMAL(3,2), -- Вольт
+    has_rgb BOOLEAN DEFAULT FALSE,
+    form_factor VARCHAR(20) DEFAULT 'DIMM', -- DIMM, SODIMM
+    
+    FOREIGN KEY (component_id) REFERENCES components(id) ON DELETE CASCADE
+);
+
+-- Таблица блоков питания
+CREATE TABLE power_supplies (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    component_id INT UNIQUE NOT NULL,
+    wattage INT NOT NULL, -- мощность, Вт
+    efficiency_certification VARCHAR(20), -- 80 PLUS Bronze, Gold и т.д.
+    form_factor VARCHAR(30) NOT NULL, -- ATX, SFX, TFX
+    modularity VARCHAR(20), -- Non-modular, Semi-modular, Full-modular
+    connectors JSON, -- JSON с разъёмами
+    pfc_type VARCHAR(30), -- Active PFC, Passive PFC
+    dimensions VARCHAR(50), -- 150x140x86 мм
+    
+    FOREIGN KEY (component_id) REFERENCES components(id) ON DELETE CASCADE
+);
+
+-- Таблица материнских плат
+CREATE TABLE motherboards (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    component_id INT UNIQUE NOT NULL,
+    socket VARCHAR(50) NOT NULL,
+    form_factor VARCHAR(30) NOT NULL, -- ATX, mATX, ITX
+    chipset VARCHAR(50),
+    memory_slots INT NOT NULL,
+    memory_type VARCHAR(20) NOT NULL, -- DDR4, DDR5
+    max_memory INT NOT NULL, -- максимальный объём в ГБ
+    max_memory_frequency INT, -- МГц
+    pcie_version VARCHAR(20), -- PCI-E 4.0, 5.0
+    pcie_slots_count INT,
+    m2_slots_count INT,
+    sata_ports_count INT,
+    rear_io JSON, -- порты на задней панели
+    audio_codec VARCHAR(50),
+    lan_speed VARCHAR(50), -- 2.5GbE, 10GbE
+    
+    FOREIGN KEY (component_id) REFERENCES components(id) ON DELETE CASCADE
+);
+
+-- Таблица корпусов
+CREATE TABLE cases (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    component_id INT UNIQUE NOT NULL,
+    case_type VARCHAR(50), -- Mid Tower, Full Tower, Mini Tower
+    compatible_form_factors JSON, -- ["ATX", "mATX", "ITX"]
+    fans_included JSON, -- количество и размер вентиляторов
+    usb_ports JSON, -- {"front": {"USB_3_0": 2, "USB_C": 1}, "top": {...}}
+    color VARCHAR(50),
+    length INT, -- мм
+    width INT, -- мм
+    height INT, -- мм
+    weight DECIMAL(5,2), -- кг
+    max_gpu_length INT, -- мм
+    max_cpu_cooler_height INT, -- мм
+    drive_bays JSON, -- отсеки для накопителей
+    side_panel VARCHAR(50), -- Tempered Glass, Acrylic, Steel
+    
+    FOREIGN KEY (component_id) REFERENCES components(id) ON DELETE CASCADE
+);
+
+-- Таблица охлаждения процессора
+CREATE TABLE cpu_coolers (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    component_id INT UNIQUE NOT NULL,
+    cooler_type VARCHAR(30) NOT NULL, -- Air, Liquid
+    compatible_sockets JSON, -- сокеты
+    heat_pipes INT,
+    base_material VARCHAR(50), -- Copper, Aluminum
+    radiator_material VARCHAR(50),
+    fan_connector VARCHAR(20), -- PWM 4-pin
+    rated_current DECIMAL(3,2), -- А
+    min_rpm INT,
+    max_rpm INT,
+    fan_count INT,
+    fan_size INT, -- мм
+    noise_level DECIMAL(4,2), -- дБ
+    dimensions VARCHAR(100), -- 120x120x25 мм
+    
+    FOREIGN KEY (component_id) REFERENCES components(id) ON DELETE CASCADE
+);
+
+-- Таблица накопителей
+CREATE TABLE storages (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    component_id INT UNIQUE NOT NULL,
+    storage_type VARCHAR(30) NOT NULL, -- SSD, HDD, NVMe
+    interface VARCHAR(30) NOT NULL, -- SATA III, PCI-E 4.0, M.2
+    capacity INT NOT NULL, -- ГБ
+    read_speed INT, -- МБ/с
+    write_speed INT, -- МБ/с
+    nand_type VARCHAR(50), -- TLC, QLC, MLC
+    form_factor VARCHAR(30), -- 2.5", M.2 2280
+    cache_size INT, -- МБ
+    endurance INT, -- TBW для SSD
+    
+    FOREIGN KEY (component_id) REFERENCES components(id) ON DELETE CASCADE
+);
+
+-- Таблица для сохранения конфигураций пользователей
+CREATE TABLE configurations (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    user_id INT, -- если будет авторизация
+    name VARCHAR(255) NOT NULL,
+    total_price DECIMAL(10, 2),
+    total_power INT,
+    performance_score DECIMAL(5,2),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- Таблица связей конфигураций с комплектующими
+CREATE TABLE configuration_components (
+    configuration_id INT NOT NULL,
+    component_id INT NOT NULL,
+    category_id INT NOT NULL,
+    quantity INT DEFAULT 1,
+    
+    PRIMARY KEY (configuration_id, component_id),
+    FOREIGN KEY (configuration_id) REFERENCES configurations(id) ON DELETE CASCADE,
+    FOREIGN KEY (component_id) REFERENCES components(id),
+    FOREIGN KEY (category_id) REFERENCES categories(id)
+);
+
+-- ==================== ВСТАВКА ДАННЫХ ====================
+
+-- 1. Вставляем производителей
+INSERT INTO manufacturers (name, country, website) VALUES
+('NVIDIA', 'USA', 'https://www.nvidia.com'),
+('AMD', 'USA', 'https://www.amd.com'),
+('Intel', 'USA', 'https://www.intel.com'),
+('ASUS', 'Taiwan', 'https://www.asus.com'),
+('MSI', 'Taiwan', 'https://www.msi.com'),
+('Gigabyte', 'Taiwan', 'https://www.gigabyte.com'),
+('Corsair', 'USA', 'https://www.corsair.com'),
+('Kingston', 'USA', 'https://www.kingston.com'),
+('Samsung', 'South Korea', 'https://www.samsung.com'),
+('Western Digital', 'USA', 'https://www.westerndigital.com'),
+('Seagate', 'USA', 'https://www.seagate.com'),
+('Noctua', 'Austria', 'https://noctua.at'),
+('Cooler Master', 'Taiwan', 'https://www.coolermaster.com'),
+('Fractal Design', 'Sweden', 'https://www.fractal-design.com'),
+('be quiet!', 'Germany', 'https://www.bequiet.com'),
+('EVGA', 'USA', 'https://www.evga.com'),
+('ASRock', 'Taiwan', 'https://www.asrock.com'),
+('Team Group', 'Taiwan', 'https://www.teamgroup.com'),
+('Crucial', 'USA', 'https://www.crucial.com'),
+('Patriot', 'USA', 'https://www.patriotmemory.com'),
+('Thermaltake', 'Taiwan', 'https://www.thermaltake.com'),
+('NZXT', 'USA', 'https://nzxt.com'),
+('Lian Li', 'Taiwan', 'https://lian-li.com'),
+('Phanteks', 'Netherlands', 'https://www.phanteks.com'),
+('Deepcool', 'China', 'https://www.deepcool.com'),
+('ARCTIC', 'Germany', 'https://www.arctic.de'),
+('Silicon Power', 'Taiwan', 'https://www.silicon-power.com'),
+('G.Skill', 'Taiwan', 'https://www.gskill.com'),
+('Sabrent', 'USA', 'https://sabrent.com');
+
+-- 2. Вставляем категории
+INSERT INTO categories (name, description) VALUES
+('GPU', 'Видеокарты для игр, рендеринга и вычислений'),
+('CPU', 'Центральные процессоры - мозг компьютера'),
+('RAM', 'Оперативная память для временного хранения данных'),
+('Power Supply', 'Блоки питания - источник энергии для системы'),
+('Motherboard', 'Материнские платы - основа системы'),
+('Case', 'Корпуса для размещения компонентов'),
+('CPU Cooler', 'Системы охлаждения процессоров'),
+('Storage', 'Накопители данных (SSD, HDD, NVMe)');
+
+-- 3. Вставляем видеокарты (ID: 1-10)
+INSERT INTO components (name, manufacturer_id, category_id, price, release_year, power_consumption, description) VALUES
+-- Видеокарты NVIDIA
+('GeForce RTX 4090', 1, 1, 199999.00, 2022, 450, 'Флагманская видеокарта NVIDIA'),
+('GeForce RTX 4070 Ti', 1, 1, 89999.00, 2023, 285, 'Высокопроизводительная видеокарта'),
+('GeForce RTX 4060 Ti 16GB', 1, 1, 52999.00, 2023, 160, 'Видеокарта среднего класса'),
+('ASUS ROG Strix RTX 4080', 4, 1, 149999.00, 2022, 320, 'Премиальная видеокарта с улучшенным охлаждением'),
+('MSI Gaming X Trio RTX 4070', 5, 1, 74999.00, 2023, 200, 'Видеокарта MSI с системой охлаждения TRI FROZR 3'),
+('EVGA FTW3 RTX 3090', 16, 1, 129999.00, 2020, 350, 'Легендарная видеокарта с отличным охлаждением'),
+-- Видеокарты AMD
+('Radeon RX 7900 XTX', 2, 1, 109999.00, 2022, 355, 'Топовая видеокарта AMD'),
+('Radeon RX 7800 XT', 2, 1, 62999.00, 2023, 263, 'Оптимальная видеокарта для 1440p'),
+('Radeon RX 7700 XT', 2, 1, 54999.00, 2023, 245, 'Игровая видеокарта AMD'),
+('Gigabyte Gaming OC RX 7600', 6, 1, 32999.00, 2023, 165, 'Бюджетная игровая видеокарта');
+
+-- 4. Вставляем процессоры (ID: 11-20)
+INSERT INTO components (name, manufacturer_id, category_id, price, release_year, power_consumption, description) VALUES
+-- Процессоры Intel
+('Intel Core i9-14900K', 3, 2, 66999.00, 2023, 125, 'Флагманский процессор Intel 14-го поколения'),
+('Intel Core i7-14700K', 3, 2, 45999.00, 2023, 125, 'Высокопроизводительный процессор для игр и работы'),
+('Intel Core i5-14600K', 3, 2, 34999.00, 2023, 125, 'Оптимальный процессор для игр среднего уровня'),
+('Intel Core i9-13900K', 3, 2, 62999.00, 2022, 125, 'Флагман 13-го поколения Intel'),
+('Intel Core i7-13700K', 3, 2, 45999.00, 2022, 125, 'Мощный процессор для игр и потоковой передачи'),
+-- Процессоры AMD
+('AMD Ryzen 9 7950X', 2, 2, 74999.00, 2022, 170, 'Топовый процессор AMD на архитектуре Zen 4'),
+('AMD Ryzen 7 7800X3D', 2, 2, 47999.00, 2023, 120, 'Игровой процессор с технологией 3D V-Cache'),
+('AMD Ryzen 5 7600X', 2, 2, 31999.00, 2022, 105, 'Бюджетный игровой процессор AM5'),
+('AMD Ryzen 9 7900X', 2, 2, 57999.00, 2022, 170, '12-ядерный процессор для профессиональных задач'),
+('AMD Ryzen 5 5600X', 2, 2, 21999.00, 2020, 65, 'Популярный игровой процессор на AM4');
+
+-- 5. Вставляем материнские платы (ID: 21-30)
+INSERT INTO components (name, manufacturer_id, category_id, price, release_year, power_consumption, description) VALUES
+-- Материнские платы Intel
+('ASUS ROG Strix Z790-E Gaming', 4, 5, 54999.00, 2022, 50, 'Флагманская плата для процессоров Intel'),
+('ASUS TUF Gaming B760-PLUS WiFi', 4, 5, 21999.00, 2023, 48, 'Надежная плата для игровых сборок Intel'),
+('Gigabyte Z690 AORUS Ultra', 6, 5, 37999.00, 2021, 52, 'Высококлассная плата для разгона Intel'),
+('MSI PRO Z790-P WiFi', 5, 5, 25999.00, 2022, 47, 'Бюджетная плата Z790 с WiFi'),
+('ASRock B660M Pro RS', 17, 5, 13999.00, 2021, 38, 'Недорогая плата для процессоров Intel'),
+-- Материнские платы AMD
+('MSI MPG X670E Carbon WiFi', 5, 5, 49999.00, 2022, 55, 'Премиальная плата для процессоров AMD Ryzen 7000'),
+('Gigabyte B650 AORUS Elite AX', 6, 5, 26999.00, 2022, 45, 'Оптимальная плата AM5 с WiFi 6E'),
+('ASUS ROG Strix X670E-F Gaming', 4, 5, 51999.00, 2022, 56, 'Игровая плата с поддержкой PCI-E 5.0'),
+('ASRock B550M Steel Legend', 17, 5, 14999.00, 2020, 40, 'Популярная micro-ATX плата для AM4'),
+('MSI MAG B550 TOMAHAWK', 5, 5, 19999.00, 2020, 42, 'Игровая плата с отличным охлаждением VRM');
+
+-- 6. Вставляем оперативную память (ID: 31-40)
+INSERT INTO components (name, manufacturer_id, category_id, price, release_year, power_consumption, description) VALUES
+('Corsair Vengeance RGB 32GB DDR5-6000', 7, 3, 13999.00, 2022, 5, 'RGB память с низкими таймингами'),
+('G.Skill Trident Z5 RGB 64GB DDR5-6400', 28, 3, 27999.00, 2022, 6, 'Высокочастотная RGB память'),
+('Kingston Fury Beast 16GB DDR4-3200', 8, 3, 6999.00, 2020, 4, 'Надежная память без подсветки'),
+('TeamGroup T-Force Delta RGB 32GB DDR4-3600', 18, 3, 9999.00, 2021, 5, 'RGB память с хорошим разгонным потенциалом'),
+('Crucial Pro 32GB DDR5-5600', 19, 3, 10999.00, 2023, 5, 'Бюджетная память DDR5'),
+('Patriot Viper Steel 64GB DDR4-3200', 20, 3, 16999.00, 2021, 6, 'Объемная память для рабочих станций'),
+('Corsair Dominator Platinum 64GB DDR5-6600', 7, 3, 33999.00, 2023, 7, 'Премиальная высокочастотная память'),
+('G.Skill Ripjaws V 16GB DDR4-3200', 28, 3, 5499.00, 2019, 4, 'Бюджетная игровая память'),
+('Kingston Fury Renegade 32GB DDR5-6000', 8, 3, 12999.00, 2023, 5, 'Высокочастотная память с низкими таймингами'),
+('TeamGroup Xtreem ARGB 16GB DDR4-3600', 18, 3, 7999.00, 2022, 4, 'RGB память с разгонным потенциалом');
+
+-- 7. Вставляем блоки питания (ID: 41-50)
+INSERT INTO components (name, manufacturer_id, category_id, price, release_year, power_consumption, description) VALUES
+('Corsair RM850x 850W', 7, 4, 14999.00, 2022, NULL, 'Надежный блок питания 80 PLUS Gold'),
+('Seasonic Prime TX-1000 1000W', 11, 4, 28999.00, 2021, NULL, 'Премиальный блок питания 80 PLUS Titanium'),
+('be quiet! Dark Power 13 850W', 15, 4, 22999.00, 2023, NULL, 'Тихий и эффективный блок питания'),
+('EVGA SuperNOVA 750 G6 750W', 16, 4, 12999.00, 2021, NULL, 'Качественный блок питания с полной модульностью'),
+('ASUS ROG Thor 1200W', 4, 4, 38999.00, 2022, NULL, 'Игровой блок питания с OLED дисплеем'),
+('Cooler Master V850 Gold 850W', 13, 4, 13999.00, 2020, NULL, 'Блок питания с хорошим соотношением цена/качество'),
+('NZXT C850 850W', 22, 4, 16999.00, 2021, NULL, 'Стильный блок питания для игровых сборок'),
+('Thermaltake Toughpower GF3 1000W', 21, 4, 19999.00, 2022, NULL, 'Блок питания с поддержкой PCI-E 5.0'),
+('Fractal Design Ion+ 860P 860W', 14, 4, 17999.00, 2021, NULL, 'Блок питания 80 PLUS Platinum'),
+('Gigabyte UD850GM 850W', 6, 4, 11999.00, 2021, NULL, 'Бюджетный блок питания');
+
+-- 8. Вставляем корпуса (ID: 51-60)
+INSERT INTO components (name, manufacturer_id, category_id, price, release_year, power_consumption, description) VALUES
+('Fractal Design North', 14, 6, 16999.00, 2022, NULL, 'Стильный корпус с деревянными элементами'),
+('Lian Li O11 Dynamic EVO', 23, 6, 18999.00, 2022, NULL, 'Популярный корпус для водяного охлаждения'),
+('NZXT H9 Flow', 22, 6, 17999.00, 2023, NULL, 'Корпус с панорамным стеклом и хорошей вентиляцией'),
+('Corsair 4000D Airflow', 7, 6, 11999.00, 2020, NULL, 'Корпус с отличной циркуляцией воздуха'),
+('be quiet! Silent Base 802', 15, 6, 19999.00, 2021, NULL, 'Тихий корпус с модульной конструкцией'),
+('Cooler Master MasterBox TD500', 13, 6, 13999.00, 2019, NULL, 'Игровой корпус с RGB подсветкой'),
+('Phanteks Eclipse P500A', 24, 6, 15999.00, 2020, NULL, 'Корпус с сетчатым фасадом для максимального воздушного потока'),
+('Fractal Design Meshify 2', 14, 6, 18999.00, 2021, NULL, 'Корпус с улучшенной системой фильтрации'),
+('Thermaltake Tower 500', 21, 6, 21999.00, 2022, NULL, 'Необычный корпус кубической формы'),
+('ASUS TUF Gaming GT501', 4, 6, 17999.00, 2019, NULL, 'Прочный игровой корпус с ручкой для переноски');
+
+-- 9. Вставляем кулеры процессора (ID: 61-70)
+INSERT INTO components (name, manufacturer_id, category_id, price, release_year, power_consumption, description) VALUES
+('Noctua NH-D15', 12, 7, 12999.00, 2014, 5, 'Лучший воздушный кулер на рынке'),
+('be quiet! Dark Rock Pro 4', 15, 7, 9999.00, 2018, 4, 'Тихий и эффективный воздушный кулер'),
+('Corsair iCUE H150i Elite', 7, 7, 22999.00, 2022, 15, 'Премиальная СЖО 360mm с RGB'),
+('ARCTIC Liquid Freezer II 360', 26, 7, 14999.00, 2020, 12, 'Лучшая СЖО по соотношению цена/качество'),
+('Deepcool AK620', 25, 7, 7999.00, 2022, 3, 'Отличный бюджетный воздушный кулер'),
+('Cooler Master Hyper 212', 13, 7, 4999.00, 2009, 2, 'Культовый бюджетный кулер'),
+('NZXT Kraken Z73', 22, 7, 31999.00, 2020, 18, 'СЖО с LCD дисплеем для отображения температуры'),
+('Thermaltake TH360', 21, 7, 18999.00, 2021, 14, 'СЖО с RGB подсветкой'),
+('Noctua NH-U12A', 12, 7, 13999.00, 2019, 4, 'Компактный и эффективный кулер'),
+('be quiet! Pure Rock 2', 15, 7, 5499.00, 2020, 3, 'Бюджетный кулер с хорошим охлаждением');
+
+-- 10. Вставляем накопители (ID: 71-80)
+INSERT INTO components (name, manufacturer_id, category_id, price, release_year, power_consumption, description) VALUES
+('Samsung 980 Pro 2TB NVMe', 9, 8, 16999.00, 2020, 8, 'Быстрый NVMe SSD для игр и профессиональных задач'),
+('Western Digital Black SN850X 2TB', 10, 8, 15999.00, 2022, 7, 'Высокоскоростной SSD для геймеров'),
+('Crucial P5 Plus 1TB NVMe', 19, 8, 8999.00, 2021, 6, 'Отличный SSD по соотношению цена/производительность'),
+('Seagate FireCuda 530 4TB', 11, 8, 38999.00, 2021, 9, 'Мощный SSD для требовательных пользователей'),
+('Kingston KC3000 2TB NVMe', 8, 8, 17999.00, 2022, 7, 'Высокоскоростной SSD с хорошей надежностью'),
+('Samsung 870 EVO 4TB SATA', 9, 8, 33999.00, 2020, 5, 'Надежный SATA SSD большого объема'),
+('Western Digital Blue SN570 1TB NVMe', 10, 8, 6999.00, 2021, 5, 'Бюджетный NVMe SSD для повседневного использования'),
+('TeamGroup Cardea A440 2TB NVMe', 18, 8, 13999.00, 2022, 7, 'Быстрый SSD с хорошим охлаждением'),
+('Sabrent Rocket 4 Plus 1TB NVMe', 29, 8, 9999.00, 2020, 6, 'Высокопроизводительный SSD для энтузиастов'),
+('Crucial MX500 2TB SATA', 19, 8, 14999.00, 2018, 4, 'Надежный SATA SSD для хранения данных');
+
+-- ==================== ВСТАВКА СПЕЦИФИКАЦИЙ ====================
+
+-- Видеокарты
+INSERT INTO gpus (component_id, gpu_clock_speed, memory_size, memory_clock_speed, memory_type, interface, video_outputs, length, width, thickness) VALUES
+(1, 2235, 24576, 21000, 'GDDR6X', 'PCI-E 4.0', '{"HDMI 2.1": 1, "DisplayPort 1.4a": 3}', 304, 137, 61),
+(2, 2310, 12288, 21000, 'GDDR6X', 'PCI-E 4.0', '{"HDMI 2.1": 1, "DisplayPort 1.4a": 3}', 305, 136, 60),
+(3, 2310, 16384, 18000, 'GDDR6', 'PCI-E 4.0', '{"HDMI 2.1": 1, "DisplayPort 1.4a": 3}', 240, 120, 40),
+(4, 2205, 16384, 22400, 'GDDR6X', 'PCI-E 4.0', '{"HDMI 2.1": 1, "DisplayPort 1.4a": 3}', 357, 149, 70),
+(5, 1920, 12288, 21000, 'GDDR6X', 'PCI-E 4.0', '{"HDMI 2.1": 1, "DisplayPort 1.4a": 3}', 336, 140, 62),
+(6, 1395, 24576, 19500, 'GDDR6X', 'PCI-E 4.0', '{"HDMI 2.1": 1, "DisplayPort 1.4a": 3}', 300, 136, 58),
+(7, 1900, 24576, 20000, 'GDDR6', 'PCI-E 4.0', '{"HDMI 2.1": 1, "DisplayPort 2.1": 2}', 287, 135, 58),
+(8, 2124, 16384, 19500, 'GDDR6', 'PCI-E 4.0', '{"HDMI 2.1": 1, "DisplayPort 2.1": 3}', 267, 120, 50),
+(9, 2276, 12288, 18000, 'GDDR6', 'PCI-E 4.0', '{"HDMI 2.1": 1, "DisplayPort 2.1": 3}', 252, 115, 45),
+(10, 2250, 8192, 18000, 'GDDR6', 'PCI-E 4.0', '{"HDMI 2.1": 1, "DisplayPort 2.1": 3}', 240, 120, 42);
+
+-- Процессоры
+INSERT INTO cpus (component_id, socket, cores, threads, base_clock, boost_clock, cache_size, tdp, lithography, has_integrated_gpu) VALUES
+-- Intel процессоры (LGA1700)
+(11, 'LGA1700', 24, 32, 3.2, 6.0, 36, 125, 10, TRUE),
+(12, 'LGA1700', 20, 28, 3.4, 5.6, 33, 125, 10, TRUE),
+(13, 'LGA1700', 14, 20, 3.5, 5.3, 24, 125, 10, TRUE),
+(14, 'LGA1700', 24, 32, 3.0, 5.8, 36, 125, 10, TRUE),
+(15, 'LGA1700', 16, 24, 3.4, 5.4, 30, 125, 10, TRUE),
+-- AMD процессоры (AM5/AM4)
+(16, 'AM5', 16, 32, 4.5, 5.7, 80, 170, 5, TRUE),
+(17, 'AM5', 8, 16, 4.2, 5.0, 104, 120, 5, TRUE),
+(18, 'AM5', 6, 12, 4.7, 5.3, 38, 105, 5, TRUE),
+(19, 'AM5', 12, 24, 4.7, 5.6, 76, 170, 5, TRUE),
+(20, 'AM4', 6, 12, 3.7, 4.6, 35, 65, 7, FALSE);
+
+-- Материнские платы
+INSERT INTO motherboards (component_id, socket, form_factor, chipset, memory_slots, memory_type, max_memory, max_memory_frequency, pcie_version, pcie_slots_count, m2_slots_count, sata_ports_count, rear_io, audio_codec, lan_speed) VALUES
+-- Intel платы (LGA1700)
+(21, 'LGA1700', 'ATX', 'Z790', 4, 'DDR5', 128, 7800, 'PCI-E 5.0', 3, 5, 6, '{"USB 3.2 Gen2": 4, "USB-C": 2, "HDMI": 1, "DisplayPort": 1, "2.5GbE": 1, "WiFi 6E": 1}', 'ALC4080', '2.5GbE'),
+(22, 'LGA1700', 'ATX', 'B760', 4, 'DDR5', 128, 7200, 'PCI-E 4.0', 2, 3, 4, '{"USB 3.2": 6, "USB-C": 1, "2.5GbE": 1, "WiFi 6": 1}', 'ALC897', '2.5GbE'),
+(23, 'LGA1700', 'ATX', 'Z690', 4, 'DDR5', 128, 6400, 'PCI-E 5.0', 3, 4, 6, '{"USB 3.2": 8, "USB-C": 2, "10GbE": 1, "WiFi 6E": 1}', 'ALC4080', '10GbE'),
+(24, 'LGA1700', 'ATX', 'Z790', 4, 'DDR5', 128, 7200, 'PCI-E 5.0', 2, 3, 6, '{"USB 3.2": 6, "USB-C": 1, "2.5GbE": 1}', 'ALC897', '2.5GbE'),
+(25, 'LGA1700', 'Micro-ATX', 'B660', 4, 'DDR4', 128, 5000, 'PCI-E 4.0', 2, 2, 4, '{"USB 3.2": 4, "2.5GbE": 1}', 'ALC897', '2.5GbE'),
+-- AMD платы (AM5/AM4)
+(26, 'AM5', 'ATX', 'X670E', 4, 'DDR5', 128, 6400, 'PCI-E 5.0', 3, 4, 8, '{"USB4": 2, "USB 3.2": 8, "2.5GbE": 1, "WiFi 6E": 1}', 'ALC4080', '2.5GbE'),
+(27, 'AM5', 'ATX', 'B650', 4, 'DDR5', 128, 6600, 'PCI-E 4.0', 2, 3, 4, '{"USB 3.2": 6, "USB-C": 1, "2.5GbE": 1}', 'ALC1220', '2.5GbE'),
+(28, 'AM5', 'ATX', 'X670E', 4, 'DDR5', 128, 6400, 'PCI-E 5.0', 3, 4, 8, '{"USB4": 2, "USB 3.2": 10, "2.5GbE": 1, "WiFi 6E": 1}', 'ALC4080', '2.5GbE'),
+(29, 'AM4', 'Micro-ATX', 'B550', 4, 'DDR4', 128, 4733, 'PCI-E 4.0', 2, 2, 6, '{"USB 3.2": 4, "2.5GbE": 1}', 'ALC1200', '2.5GbE'),
+(30, 'AM4', 'ATX', 'B550', 4, 'DDR4', 128, 4400, 'PCI-E 4.0', 2, 2, 6, '{"USB 3.2": 6, "2.5GbE": 1}', 'ALC1200', '2.5GbE');
+
+-- ОЗУ
+INSERT INTO rams (component_id, memory_type, capacity, modules_count, module_capacity, frequency, timings, voltage, has_rgb, form_factor) VALUES
+(31, 'DDR5', 32, 2, 16, 6000, 'CL36-36-36-76', 1.35, TRUE, 'DIMM'),
+(32, 'DDR5', 64, 2, 32, 6400, 'CL32-38-38-96', 1.40, TRUE, 'DIMM'),
+(33, 'DDR4', 16, 2, 8, 3200, 'CL16-18-18-38', 1.35, FALSE, 'DIMM'),
+(34, 'DDR4', 32, 2, 16, 3600, 'CL18-22-22-42', 1.35, TRUE, 'DIMM'),
+(35, 'DDR5', 32, 2, 16, 5600, 'CL46-45-45-90', 1.10, FALSE, 'DIMM'),
+(36, 'DDR4', 64, 2, 32, 3200, 'CL16-20-20-40', 1.35, FALSE, 'DIMM'),
+(37, 'DDR5', 64, 2, 32, 6600, 'CL32-39-39-102', 1.40, TRUE, 'DIMM'),
+(38, 'DDR4', 16, 2, 8, 3200, 'CL16-18-18-38', 1.35, FALSE, 'DIMM'),
+(39, 'DDR5', 32, 2, 16, 6000, 'CL32-38-38-96', 1.35, FALSE, 'DIMM'),
+(40, 'DDR4', 16, 2, 8, 3600, 'CL18-22-22-42', 1.35, TRUE, 'DIMM');
+
+
+-- Блоки питания
+INSERT INTO power_supplies (component_id, wattage, efficiency_certification, form_factor, modularity, connectors, pfc_type, dimensions) VALUES
+(41, 850, '80 PLUS Gold', 'ATX', 'Full-modular', '{"PCIe 6+2 pin": 4, "CPU 4+4 pin": 2, "SATA": 12, "Molex": 4}', 'Active PFC', '160x150x86'),
+(42, 1000, '80 PLUS Titanium', 'ATX', 'Full-modular', '{"PCIe 6+2 pin": 8, "CPU 4+4 pin": 2, "SATA": 16, "Molex": 4}', 'Active PFC', '170x150x86'),
+(43, 850, '80 PLUS Titanium', 'ATX', 'Full-modular', '{"PCIe 6+2 pin": 6, "CPU 4+4 pin": 2, "SATA": 14, "Molex": 6}', 'Active PFC', '170x150x86'),
+(44, 750, '80 PLUS Gold', 'ATX', 'Full-modular', '{"PCIe 6+2 pin": 4, "CPU 4+4 pin": 2, "SATA": 9, "Molex": 4}', 'Active PFC', '150x140x86'),
+(45, 1200, '80 PLUS Platinum', 'ATX', 'Full-modular', '{"PCIe 6+2 pin": 8, "CPU 4+4 pin": 2, "SATA": 12, "Molex": 6}', 'Active PFC', '190x150x86'),
+(46, 850, '80 PLUS Gold', 'ATX', 'Full-modular', '{"PCIe 6+2 pin": 4, "CPU 4+4 pin": 2, "SATA": 8, "Molex": 4}', 'Active PFC', '160x150x86'),
+(47, 850, '80 PLUS Gold', 'ATX', 'Full-modular', '{"PCIe 6+2 pin": 6, "CPU 4+4 pin": 2, "SATA": 12, "Molex": 4}', 'Active PFC', '140x150x86'),
+(48, 1000, '80 PLUS Gold', 'ATX', 'Full-modular', '{"PCIe 5.0 12VHPWR": 1, "PCIe 6+2 pin": 6, "CPU 4+4 pin": 2, "SATA": 9}', 'Active PFC', '150x140x86'),
+(49, 860, '80 PLUS Platinum', 'ATX', 'Full-modular', '{"PCIe 6+2 pin": 4, "CPU 4+4 pin": 2, "SATA": 10, "Molex": 4}', 'Active PFC', '150x150x86'),
+(50, 850, '80 PLUS Gold', 'ATX', 'Semi-modular', '{"PCIe 6+2 pin": 4, "CPU 4+4 pin": 2, "SATA": 8, "Molex": 3}', 'Active PFC', '150x140x86');
+
+-- Корпуса
+INSERT INTO cases (component_id, case_type, compatible_form_factors, fans_included, usb_ports, color, length, width, height, weight, max_gpu_length, max_cpu_cooler_height, drive_bays, side_panel) VALUES
+(51, 'Mid Tower', '["ATX", "Micro-ATX", "Mini-ITX"]', '[{"size": 140, "count": 2}, {"size": 120, "count": 1}]', '{"front": {"USB_3_0": 2, "USB_C": 1}}', 'Black/Walnut', 447, 215, 469, 8.2, 355, 170, '{"3.5": 2, "2.5": 3}', 'Tempered Glass'),
+(52, 'Mid Tower', '["ATX", "Micro-ATX", "Mini-ITX", "E-ATX"]', '[]', '{"front": {"USB_3_0": 2, "USB_C": 1}}', 'Black', 465, 285, 459, 12.4, 442, 167, '{"3.5": 4, "2.5": 6}', 'Tempered Glass'),
+(53, 'Mid Tower', '["ATX", "Micro-ATX", "Mini-ITX", "E-ATX"]', '[{"size": 120, "count": 3}]', '{"front": {"USB_3_0": 2, "USB_C": 1}}', 'White', 480, 285, 460, 11.5, 435, 185, '{"3.5": 2, "2.5": 4}', 'Tempered Glass'),
+(54, 'Mid Tower', '["ATX", "Micro-ATX", "Mini-ITX"]', '[{"size": 120, "count": 2}]', '{"front": {"USB_3_0": 2, "USB_C": 1}}', 'Black', 453, 230, 466, 8.3, 360, 170, '{"3.5": 2, "2.5": 2}', 'Tempered Glass'),
+(55, 'Mid Tower', '["ATX", "Micro-ATX", "Mini-ITX", "E-ATX"]', '[{"size": 140, "count": 3}]', '{"front": {"USB_3_0": 2, "USB_C": 1}}', 'Black', 539, 281, 507, 14.5, 469, 190, '{"3.5": 4, "2.5": 9}', 'Tempered Glass'),
+(56, 'Mid Tower', '["ATX", "Micro-ATX", "Mini-ITX"]', '[{"size": 120, "count": 3}]', '{"front": {"USB_3_0": 2, "USB_C": 1}}', 'White', 480, 200, 480, 8.4, 400, 165, '{"3.5": 2, "2.5": 4}', 'Tempered Glass'),
+(57, 'Mid Tower', '["ATX", "Micro-ATX", "Mini-ITX", "E-ATX"]', '[]', '{"front": {"USB_3_0": 2, "USB_C": 1}}', 'Black', 520, 245, 510, 11.2, 435, 190, '{"3.5": 2, "2.5": 7}', 'Tempered Glass'),
+(58, 'Mid Tower', '["ATX", "Micro-ATX", "Mini-ITX", "E-ATX"]', '[{"size": 140, "count": 3}]', '{"front": {"USB_3_0": 2, "USB_C": 1}}', 'Black', 547, 240, 474, 11.1, 440, 185, '{"3.5": 6, "2.5": 5}', 'Tempered Glass'),
+(59, 'Cube', '["ATX", "Micro-ATX", "Mini-ITX"]', '[]', '{"top": {"USB_3_0": 2, "USB_C": 1}}', 'White', 490, 490, 490, 15.3, 400, 200, '{"3.5": 4, "2.5": 6}', 'Tempered Glass'),
+(60, 'Full Tower', '["ATX", "Micro-ATX", "Mini-ITX", "E-ATX", "XL-ATX"]', '[{"size": 120, "count": 3}]', '{"front": {"USB_3_0": 2, "USB_C": 1}}', 'Black', 569, 276, 584, 17.8, 420, 190, '{"3.5": 4, "2.5": 6}', 'Tempered Glass');
+
+-- Кулеры процессора
+INSERT INTO cpu_coolers (component_id, cooler_type, compatible_sockets, heat_pipes, base_material, radiator_material, fan_connector, rated_current, min_rpm, max_rpm, fan_count, fan_size, noise_level, dimensions) VALUES
+(61, 'Air', '["LGA1700", "AM5", "AM4", "LGA1200"]', 6, 'Nickel-plated copper', 'Aluminum', 'PWM 4-pin', 0.13, 300, 1500, 2, 140, 24.6, '160x150x161'),
+(62, 'Air', '["LGA1700", "AM5", "AM4", "LGA1200"]', 7, 'Copper', 'Aluminum', 'PWM 4-pin', 0.08, 600, 1500, 2, 135, 24.3, '163x136x145'),
+(63, 'Liquid', '["LGA1700", "AM5", "AM4", "LGA1200"]', NULL, 'Copper', 'Aluminum', 'PWM 4-pin', 0.30, 400, 2400, 3, 120, 30.0, '394x120x27'),
+(64, 'Liquid', '["LGA1700", "AM5", "AM4", "LGA1200"]', NULL, 'Copper', 'Aluminum', 'PWM 4-pin', 0.22, 200, 1800, 3, 120, 22.5, '398x120x38'),
+(65, 'Air', '["LGA1700", "AM5", "AM4", "LGA1200"]', 6, 'Copper', 'Aluminum', 'PWM 4-pin', 0.14, 500, 1850, 2, 120, 28.0, '129x138x160'),
+(66, 'Air', '["LGA1700", "AM5", "AM4", "LGA1200"]', 4, 'Copper', 'Aluminum', 'PWM 4-pin', 0.10, 600, 2000, 1, 120, 26.0, '120x80x159'),
+(67, 'Liquid', '["LGA1700", "AM5", "AM4", "LGA1200"]', NULL, 'Copper', 'Aluminum', 'PWM 4-pin', 0.35, 500, 2200, 3, 120, 36.0, '394x120x27'),
+(68, 'Liquid', '["LGA1700", "AM5", "AM4", "LGA1200"]', NULL, 'Copper', 'Aluminum', 'PWM 4-pin', 0.25, 500, 2000, 3, 120, 30.0, '394x120x27'),
+(69, 'Air', '["LGA1700", "AM5", "AM4", "LGA1200"]', 7, 'Nickel-plated copper', 'Aluminum', 'PWM 4-pin', 0.13, 300, 2000, 2, 120, 22.6, '125x158x158'),
+(70, 'Air', '["LGA1700", "AM5", "AM4", "LGA1200"]', 4, 'Copper', 'Aluminum', 'PWM 4-pin', 0.08, 600, 1500, 1, 120, 26.8, '123x150x87');
+
+-- Накопители
+INSERT INTO storages (component_id, storage_type, interface, capacity, read_speed, write_speed, nand_type, form_factor, cache_size, endurance) VALUES
+(71, 'SSD', 'PCI-E 4.0', 2000, 7000, 5000, 'TLC', 'M.2 2280', 2048, 1200),
+(72, 'SSD', 'PCI-E 4.0', 2000, 7300, 6600, 'TLC', 'M.2 2280', 2048, 1200),
+(73, 'SSD', 'PCI-E 4.0', 1000, 6600, 5000, 'TLC', 'M.2 2280', 1024, 600),
+(74, 'SSD', 'PCI-E 4.0', 4000, 7300, 6900, 'TLC', 'M.2 2280', 4096, 2550),
+(75, 'SSD', 'PCI-E 4.0', 2000, 7000, 6000, 'TLC', 'M.2 2280', 2048, 1600),
+(76, 'SSD', 'SATA III', 4000, 560, 530, 'TLC', '2.5"', 4096, 2400),
+(77, 'SSD', 'PCI-E 3.0', 1000, 3500, 3000, 'TLC', 'M.2 2280', 1024, 600),
+(78, 'SSD', 'PCI-E 4.0', 2000, 7000, 5500, 'TLC', 'M.2 2280', 2048, 1600),
+(79, 'SSD', 'PCI-E 4.0', 1000, 7100, 5500, 'TLC', 'M.2 2280', 1024, 1800),
+(80, 'SSD', 'SATA III', 2000, 560, 510, 'TLC', '2.5"', 2048, 700);
+
+USE pc_configurator;
+
+-- ==================== ВИДЕОКАРТЫ (папка gpu) ====================
+UPDATE components SET image_url = '/img/pc/gpu/NVIDIA GeForce RTX 4090.jpg' WHERE id = 1;
+UPDATE components SET image_url = '/img/pc/gpu/NVIDIA GeForce RTX 4070 Ti.jpg' WHERE id = 2;
+UPDATE components SET image_url = '/img/pc/gpu/NVIDIA GeForce RTX 4060 Ti 16GB.jpg' WHERE id = 3;
+UPDATE components SET image_url = '/img/pc/gpu/ASUS ROG Strix RTX 4080.jpg' WHERE id = 4;
+UPDATE components SET image_url = '/img/pc/gpu/MSI Gaming X Trio RTX 4070.jpg' WHERE id = 5;
+UPDATE components SET image_url = '/img/pc/gpu/EVGA FTW3 RTX 3090.jpg' WHERE id = 6;
+UPDATE components SET image_url = '/img/pc/gpu/Radeon RX 7900 XTX.jpg' WHERE id = 7;
+UPDATE components SET image_url = '/img/pc/gpu/Radeon RX 7800 XT.jpg' WHERE id = 8;
+UPDATE components SET image_url = '/img/pc/gpu/Radeon RX 7700 XT.jpg' WHERE id = 9;
+UPDATE components SET image_url = '/img/pc/gpu/Gigabyte Gaming OC RX 7600.jpg' WHERE id = 10;
+
+-- ==================== ПРОЦЕССОРЫ (папка cpu) ====================
+UPDATE components SET image_url = '/img/pc/cpu/Intel Core i9-14900K.jpg' WHERE id = 11;
+UPDATE components SET image_url = '/img/pc/cpu/Intel Core i7-14700K.jpg' WHERE id = 12;
+UPDATE components SET image_url = '/img/pc/cpu/Intel Core i5-14600K.jpg' WHERE id = 13;
+UPDATE components SET image_url = '/img/pc/cpu/Intel Core i9-13900K.jpg' WHERE id = 14;
+UPDATE components SET image_url = '/img/pc/cpu/Intel Core i7-13700K.jpg' WHERE id = 15;
+UPDATE components SET image_url = '/img/pc/cpu/AMD Ryzen 9 7950X.jpg' WHERE id = 16;
+UPDATE components SET image_url = '/img/pc/cpu/AMD Ryzen 7 7800X3D.jpg' WHERE id = 17;
+UPDATE components SET image_url = '/img/pc/cpu/AMD Ryzen 5 7600X.jpg' WHERE id = 18;
+UPDATE components SET image_url = '/img/pc/cpu/AMD Ryzen 9 7900X.jpg' WHERE id = 19;
+UPDATE components SET image_url = '/img/pc/cpu/AMD Ryzen 5 5600X.jpg' WHERE id = 20;
+
+-- ==================== МАТЕРИНСКИЕ ПЛАТЫ (папка mb) ====================
+UPDATE components SET image_url = '/img/pc/mb/ASUS ROG Strix Z790-E Gaming.jpg' WHERE id = 21;
+UPDATE components SET image_url = '/img/pc/mb/ASUS TUF Gaming B760-PLUS WiFi.jpg' WHERE id = 22;
+UPDATE components SET image_url = '/img/pc/mb/Gigabyte Z690 AORUS Ultra.jpg' WHERE id = 23;
+UPDATE components SET image_url = '/img/pc/mb/MSI PRO Z790-P WiFi.jpg' WHERE id = 24;
+UPDATE components SET image_url = '/img/pc/mb/ASRock B660M Pro RS.jpg' WHERE id = 25;
+UPDATE components SET image_url = '/img/pc/mb/MSI MPG X670E Carbon WiFi.jpg' WHERE id = 26;
+UPDATE components SET image_url = '/img/pc/mb/Gigabyte B650 AORUS Elite AX.jpg' WHERE id = 27;
+UPDATE components SET image_url = '/img/pc/mb/ASUS ROG Strix X670E-F Gaming.jpg' WHERE id = 28;
+UPDATE components SET image_url = '/img/pc/mb/ASRock B550M Steel Legend.jpg' WHERE id = 29;
+UPDATE components SET image_url = '/img/pc/mb/MSI MAG B550 TOMAHAWK.jpg' WHERE id = 30;
+
+-- ==================== ОПЕРАТИВНАЯ ПАМЯТЬ (папка ram) ====================
+UPDATE components SET image_url = '/img/pc/ram/Corsair Vengeance RGB 32GB DDR5-6000.jpg' WHERE id = 31;
+UPDATE components SET image_url = '/img/pc/ram/G.Skill Trident Z5 RGB 64GB DDR5-6400.jpg' WHERE id = 32;
+UPDATE components SET image_url = '/img/pc/ram/Kingston Fury Beast 16GB DDR4-3200.jpg' WHERE id = 33;
+UPDATE components SET image_url = '/img/pc/ram/TeamGroup T-Force Delta RGB 32GB DDR4-3600.jpg' WHERE id = 34;
+UPDATE components SET image_url = '/img/pc/ram/Crucial Pro 32GB DDR5-5600.jpg' WHERE id = 35;
+UPDATE components SET image_url = '/img/pc/ram/Patriot Viper Steel 64GB DDR4-3200.jpg' WHERE id = 36;
+UPDATE components SET image_url = '/img/pc/ram/Corsair Dominator Platinum 64GB DDR5-6600.jpg' WHERE id = 37;
+UPDATE components SET image_url = '/img/pc/ram/G.Skill Ripjaws V 16GB DDR4-3200.jpg' WHERE id = 38;
+UPDATE components SET image_url = '/img/pc/ram/Kingston Fury Renegade 32GB DDR5-6000.jpg' WHERE id = 39;
+UPDATE components SET image_url = '/img/pc/ram/TeamGroup Xtreem ARGB 16GB DDR4-3600.jpg' WHERE id = 40;
+
+-- ==================== БЛОКИ ПИТАНИЯ (папка psu) ====================
+UPDATE components SET image_url = '/img/pc/psu/Corsair RM850x 850W.jpg' WHERE id = 41;
+UPDATE components SET image_url = '/img/pc/psu/Seasonic Prime TX-1000 1000W.jpg' WHERE id = 42;
+UPDATE components SET image_url = '/img/pc/psu/be quiet! Dark Power 13 850W.jpg' WHERE id = 43;
+UPDATE components SET image_url = '/img/pc/psu/EVGA SuperNOVA 750 G6 750W.jpg' WHERE id = 44;
+UPDATE components SET image_url = '/img/pc/psu/ASUS ROG Thor 1200W.jpg' WHERE id = 45;
+UPDATE components SET image_url = '/img/pc/psu/Cooler Master V850 Gold 850W.jpg' WHERE id = 46;
+UPDATE components SET image_url = '/img/pc/psu/NZXT C850 850W.jpg' WHERE id = 47;
+UPDATE components SET image_url = '/img/pc/psu/Thermaltake Toughpower GF3 1000W.jpg' WHERE id = 48;
+UPDATE components SET image_url = '/img/pc/psu/Fractal Design Ion+ 860P 860W.jpg' WHERE id = 49;
+UPDATE components SET image_url = '/img/pc/psu/Gigabyte UD850GM 850W.jpg' WHERE id = 50;
+
+-- ==================== КОРПУСА (папка case) ====================
+UPDATE components SET image_url = '/img/pc/case/Fractal Design North.jpg' WHERE id = 51;
+UPDATE components SET image_url = '/img/pc/case/Lian Li O11 Dynamic EVO.jpg' WHERE id = 52;
+UPDATE components SET image_url = '/img/pc/case/NZXT H9 Flow.jpg' WHERE id = 53;
+UPDATE components SET image_url = '/img/pc/case/Corsair 4000D Airflow.jpg' WHERE id = 54;
+UPDATE components SET image_url = '/img/pc/case/be quiet! Silent Base 802.jpg' WHERE id = 55;
+UPDATE components SET image_url = '/img/pc/case/Cooler Master MasterBox TD500.jpg' WHERE id = 56;
+UPDATE components SET image_url = '/img/pc/case/Phanteks Eclipse P500A.jpg' WHERE id = 57;
+UPDATE components SET image_url = '/img/pc/case/Fractal Design Meshify 2.jpg' WHERE id = 58;
+UPDATE components SET image_url = '/img/pc/case/Thermaltake Tower 500.jpg' WHERE id = 59;
+UPDATE components SET image_url = '/img/pc/case/ASUS TUF Gaming GT501.jpg' WHERE id = 60;
+
+-- ==================== КУЛЕРЫ (папка cooler) ====================
+UPDATE components SET image_url = '/img/pc/cooler/Noctua NH-D15.jpg' WHERE id = 61;
+UPDATE components SET image_url = '/img/pc/cooler/be quiet! Dark Rock Pro 4.jpg' WHERE id = 62;
+UPDATE components SET image_url = '/img/pc/cooler/Corsair iCUE H150i Elite.jpg' WHERE id = 63;
+UPDATE components SET image_url = '/img/pc/cooler/ARCTIC Liquid Freezer II 360.jpg' WHERE id = 64;
+UPDATE components SET image_url = '/img/pc/cooler/Deepcool AK620.jpg' WHERE id = 65;
+UPDATE components SET image_url = '/img/pc/cooler/Cooler Master Hyper 212.jpg' WHERE id = 66;
+UPDATE components SET image_url = '/img/pc/cooler/NZXT Kraken Z73.jpg' WHERE id = 67;
+UPDATE components SET image_url = '/img/pc/cooler/Thermaltake TH360.jpg' WHERE id = 68;
+UPDATE components SET image_url = '/img/pc/cooler/Noctua NH-U12A.jpg' WHERE id = 69;
+UPDATE components SET image_url = '/img/pc/cooler/be quiet! Pure Rock 2.jpg' WHERE id = 70;
+
+-- ==================== НАКОПИТЕЛИ (папка storage) ====================
+UPDATE components SET image_url = '/img/pc/storage/Samsung 980 Pro 2TB NVMe.jpg' WHERE id = 71;
+UPDATE components SET image_url = '/img/pc/storage/Western Digital Black SN850X 2TB.jpg' WHERE id = 72;
+UPDATE components SET image_url = '/img/pc/storage/Crucial P5 Plus 1TB NVMe.jpg' WHERE id = 73;
+UPDATE components SET image_url = '/img/pc/storage/Seagate FireCuda 530 4TB.jpg' WHERE id = 74;
+UPDATE components SET image_url = '/img/pc/storage/Kingston KC3000 2TB NVMe.jpg' WHERE id = 75;
+UPDATE components SET image_url = '/img/pc/storage/Samsung 870 EVO 4TB SATA.jpg' WHERE id = 76;
+UPDATE components SET image_url = '/img/pc/storage/Western Digital Blue SN570 1TB NVMe.jpg' WHERE id = 77;
+UPDATE components SET image_url = '/img/pc/storage/TeamGroup Cardea A440 2TB NVMe.jpg' WHERE id = 78;
+UPDATE components SET image_url = '/img/pc/storage/Sabrent Rocket 4 Plus 1TB NVMe.jpg' WHERE id = 79;
+UPDATE components SET image_url = '/img/pc/storage/Crucial MX500 2TB SATA.jpg' WHERE id = 80;
+
+
+
+USE pc_configurator;
+
+-- Таблица категорий готовых сборок
+CREATE TABLE IF NOT EXISTS build_categories (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(50) NOT NULL UNIQUE,
+    description TEXT,
+    icon VARCHAR(50),
+    sort_order INT DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Таблица готовых сборок
+CREATE TABLE IF NOT EXISTS prebuilt_configurations (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    category_id INT NOT NULL,
+    name VARCHAR(255) NOT NULL,
+    description TEXT,
+    price DECIMAL(10, 2) NOT NULL,
+    total_power INT,
+    difficulty VARCHAR(20),
+    image_url VARCHAR(500),
+    featured BOOLEAN DEFAULT FALSE,
+    views INT DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    
+    FOREIGN KEY (category_id) REFERENCES build_categories(id) ON DELETE CASCADE,
+    INDEX idx_category (category_id),
+    INDEX idx_featured (featured)
+);
+
+-- Таблица компонентов готовой сборки
+CREATE TABLE IF NOT EXISTS prebuilt_components (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    prebuilt_id INT NOT NULL,
+    component_id INT NOT NULL,
+    notes TEXT,
+    sort_order INT DEFAULT 0,
+    
+    FOREIGN KEY (prebuilt_id) REFERENCES prebuilt_configurations(id) ON DELETE CASCADE,
+    FOREIGN KEY (component_id) REFERENCES components(id),
+    UNIQUE KEY unique_prebuilt_component (prebuilt_id, component_id)
+);
+
+-- ==================== ДОБАВЛЯЕМ КАТЕГОРИИ (если их нет) ====================
+INSERT IGNORE INTO build_categories (name, description, icon, sort_order) VALUES
+('gaming', 'Мощные игровые ПК для любых игр в максимальных настройках', 'fa-gamepad', 1),
+('office', 'Надёжные решения для работы с документами и интернетом', 'fa-briefcase', 2),
+('workstation', 'Производительные рабочие станции для 3D, монтажа и программирования', 'fa-laptop-code', 3);
+
+-- ==================== ДОБАВЛЯЕМ СБОРКИ (если их нет) ====================
+
+-- Игровые сборки
+INSERT IGNORE INTO prebuilt_configurations (id, category_id, name, description, price, total_power, difficulty, image_url, featured) VALUES
+(1, 1, 'Игровой старт', 
+ 'Отличная сборка для начала знакомства с миром ПК-гейминга. Позволяет комфортно играть в популярные игры в 1080p на средних-высоких настройках.',
+ 67999.00, 350, 'Beginner', '/img/prebuilt/gaming-budget.jpg', 1),
+
+(2, 1, 'Игровой оптимал', 
+ 'Сбалансированная сборка для игр в 1440p на высоких настройках. Отличный выбор для большинства современных игр.',
+ 114999.00, 550, 'Intermediate', '/img/prebuilt/gaming-mid.jpg', 1),
+
+(3, 1, 'Игровой флагман', 
+ 'Максимальная производительность для 4K-гейминга и VR. Ультра-настройки в любых играх.',
+ 229999.00, 750, 'Advanced', '/img/prebuilt/gaming-premium.jpg', 1);
+
+-- Офисные сборки
+INSERT IGNORE INTO prebuilt_configurations (id, category_id, name, description, price, total_power, difficulty, image_url, featured) VALUES
+(4, 2, 'Офисный минимум', 
+ 'Компактная и энергоэффективная сборка для работы с документами, почтой и интернетом.',
+ 25999.00, 150, 'Beginner', '/img/prebuilt/office-basic.jpg', 1),
+
+(5, 2, 'Офисный стандарт', 
+ 'Универсальная сборка для многозадачной работы, видеоконференций и офисных приложений.',
+ 45999.00, 220, 'Intermediate', '/img/prebuilt/office-standard.jpg', 1),
+
+(6, 2, 'Офисный про', 
+ 'Повышенная производительность для тяжёлых офисных задач, работы с большими таблицами и базами данных.',
+ 74999.00, 300, 'Advanced', '/img/prebuilt/office-pro.jpg', 0);
+
+-- Рабочие станции
+INSERT IGNORE INTO prebuilt_configurations (id, category_id, name, description, price, total_power, difficulty, image_url, featured) VALUES
+(7, 3, '3D моделирование', 
+ 'Сборка для комфортной работы в Blender, 3ds Max, Maya. Хорошая производительность для рендеринга.',
+ 144999.00, 500, 'Intermediate', '/img/prebuilt/workstation-3d.jpg', 1),
+
+(8, 3, 'Видеомонтаж', 
+ 'Оптимизирована для Premiere Pro, DaVinci Resolve, After Effects. Быстрый экспорт и плавный просмотр.',
+ 169999.00, 580, 'Advanced', '/img/prebuilt/workstation-video.jpg', 1),
+
+(9, 3, 'Разработка ПО', 
+ 'Для компиляции кода, запуска виртуальных машин, Docker, множества вкладок браузера и IDE.',
+ 124999.00, 400, 'Intermediate', '/img/prebuilt/workstation-dev.jpg', 0);
+
+-- ==================== ДОБАВЛЯЕМ КОМПОНЕНТЫ ДЛЯ СБОРОК (с проверкой на дубликаты) ====================
+
+-- Игровой старт (ID 1)
+INSERT IGNORE INTO prebuilt_components (prebuilt_id, component_id, notes, sort_order) VALUES
+(1, 20, 'AMD Ryzen 5 5600X - отличный бюджетный игровой процессор', 1),
+(1, 29, 'ASRock B550M Steel Legend - надёжная плата с хорошим VRM', 2),
+(1, 10, 'Gigabyte RX 7600 - тянет все игры в 1080p', 3),
+(1, 38, 'G.Skill Ripjaws V 16GB DDR4 - оптимальный объём для игр', 4),
+(1, 77, 'WD Blue SN570 1TB - быстрый и надёжный SSD', 5),
+(1, 44, 'EVGA 750W - запас мощности для апгрейда', 6),
+(1, 56, 'Cooler Master TD500 - хорошая вентиляция', 7),
+(1, 66, 'Cooler Master Hyper 212 - бюджетный кулер', 8);
+
+-- Игровой оптимал (ID 2)
+INSERT IGNORE INTO prebuilt_components (prebuilt_id, component_id, notes, sort_order) VALUES
+(2, 13, 'Intel Core i5-14600K - лучший выбор для игр цена/качество', 1),
+(2, 22, 'ASUS TUF B760-PLUS WiFi - надёжная плата с хорошим охлаждением', 2),
+(2, 8, 'Radeon RX 7800 XT - отличная производительность в 1440p', 3),
+(2, 31, 'Corsair Vengeance 32GB DDR5-6000 - быстрая память с запасом', 4),
+(2, 72, 'WD Black SN850X 2TB - очень быстрый NVMe', 5),
+(2, 41, 'Corsair RM850x - качественный блок питания', 6),
+(2, 54, 'Corsair 4000D Airflow - корпус с отличной вентиляцией', 7),
+(2, 64, 'ARCTIC Liquid Freezer II 360 - отличное охлаждение', 8);
+
+-- Игровой флагман (ID 3)
+INSERT IGNORE INTO prebuilt_components (prebuilt_id, component_id, notes, sort_order) VALUES
+(3, 11, 'Intel Core i9-14900K - максимум производительности', 1),
+(3, 21, 'ASUS ROG Strix Z790-E - лучшая плата для разгона', 2),
+(3, 1, 'RTX 4090 - абсолютный флагман', 3),
+(3, 37, 'Corsair Dominator 64GB DDR5-6600 - премиальная память', 4),
+(3, 71, 'Samsung 980 Pro 2TB - быстрейший SSD', 5),
+(3, 45, 'ASUS ROG Thor 1200W - мощный блок с OLED', 6),
+(3, 52, 'Lian Li O11 Dynamic EVO - лучший корпус для водянки', 7),
+(3, 67, 'NZXT Kraken Z73 - СЖО с LCD дисплеем', 8);
+
+-- Офисный минимум (ID 4)
+INSERT IGNORE INTO prebuilt_components (prebuilt_id, component_id, notes, sort_order) VALUES
+(4, 20, 'AMD Ryzen 5 5600X - достаточно для офисных задач', 1),
+(4, 29, 'ASRock B550M Steel Legend - компактная и надёжная', 2),
+(4, 33, 'Kingston 16GB DDR4-3200 - достаточно для офиса', 3),
+(4, 77, 'WD Blue SN570 1TB - быстрый SSD', 4),
+(4, 44, 'EVGA 750W - надёжный блок', 5),
+(4, 56, 'Cooler Master TD500 - компактный корпус', 6),
+(4, 66, 'Cooler Master Hyper 212 - тихий кулер', 7);
+
+-- Офисный стандарт (ID 5)
+INSERT IGNORE INTO prebuilt_components (prebuilt_id, component_id, notes, sort_order) VALUES
+(5, 18, 'AMD Ryzen 5 7600X - современный процессор', 1),
+(5, 27, 'Gigabyte B650 AORUS - хорошая плата AM5', 2),
+(5, 35, 'Crucial Pro 32GB DDR5-5600 - быстрая память', 3),
+(5, 73, 'Crucial P5 Plus 1TB - быстрый NVMe', 4),
+(5, 41, 'Corsair RM850x - качественный блок', 5),
+(5, 54, 'Corsair 4000D Airflow - хорошая вентиляция', 6),
+(5, 65, 'Deepcool AK620 - эффективный кулер', 7);
+
+-- Офисный про (ID 6)
+INSERT IGNORE INTO prebuilt_components (prebuilt_id, component_id, notes, sort_order) VALUES
+(6, 12, 'Intel Core i7-14700K - мощный процессор', 1),
+(6, 24, 'MSI PRO Z790-P WiFi - надёжная плата', 2),
+(6, 39, 'Kingston Fury Renegade 32GB DDR5-6000', 3),
+(6, 75, 'Kingston KC3000 2TB - очень быстрый', 4),
+(6, 41, 'Corsair RM850x', 5),
+(6, 54, 'Corsair 4000D Airflow', 6),
+(6, 64, 'ARCTIC Liquid Freezer II 360', 7);
+
+-- 3D моделирование (ID 7)
+INSERT IGNORE INTO prebuilt_components (prebuilt_id, component_id, notes, sort_order) VALUES
+(7, 16, 'AMD Ryzen 9 7950X - отличный для рендеринга', 1),
+(7, 26, 'MSI MPG X670E Carbon - премиум плата', 2),
+(7, 7, 'Radeon RX 7900 XTX - мощная видеокарта', 3),
+(7, 32, 'G.Skill Trident Z5 64GB DDR5-6400', 4),
+(7, 74, 'Seagate FireCuda 530 4TB - огромный объём', 5),
+(7, 42, 'Seasonic Prime TX-1000 - титановый блок', 6),
+(7, 58, 'Fractal Design Meshify 2 - отличный корпус', 7),
+(7, 67, 'NZXT Kraken Z73 - СЖО', 8);
+
+-- Видеомонтаж (ID 8)
+INSERT IGNORE INTO prebuilt_components (prebuilt_id, component_id, notes, sort_order) VALUES
+(8, 11, 'Intel Core i9-14900K - быстрый кодировщик', 1),
+(8, 21, 'ASUS ROG Strix Z790-E', 2),
+(8, 1, 'RTX 4090 - ускоряет рендеринг', 3),
+(8, 37, 'Corsair Dominator 64GB DDR5-6600', 4),
+(8, 71, 'Samsung 980 Pro 2TB', 5),
+(8, 45, 'ASUS ROG Thor 1200W', 6),
+(8, 52, 'Lian Li O11 Dynamic EVO', 7),
+(8, 67, 'NZXT Kraken Z73', 8);
+
+-- Разработка ПО (ID 9)
+INSERT IGNORE INTO prebuilt_components (prebuilt_id, component_id, notes, sort_order) VALUES
+(9, 16, 'AMD Ryzen 9 7950X - много ядер для компиляции', 1),
+(9, 28, 'ASUS ROG Strix X670E-F', 2),
+(9, 32, 'G.Skill Trident Z5 64GB DDR5-6400', 3),
+(9, 72, 'WD Black SN850X 2TB', 4),
+(9, 42, 'Seasonic Prime TX-1000', 5),
+(9, 58, 'Fractal Design Meshify 2', 6),
+(9, 64, 'ARCTIC Liquid Freezer II 360', 7);

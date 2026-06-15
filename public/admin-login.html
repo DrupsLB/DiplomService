@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<!--
+    =====================================================================================
+    ФАЙЛ: public/admin-login.html
+    РОЛЬ: Страница входа в админ-панель.
+          Администратор вводит логин и пароль для доступа к управлению компонентами.
+    АВТОРИЗАЦИЯ: Простая (не для production). Логин: admin, пароль: admin123.
+                 Токен сохраняется в localStorage и проверяется при каждом запросе к API.
+    ВЗАИМОДЕЙСТВИЕ: JavaScript-файл /js/admin-login.js отправляет POST-запрос на /api/admin/login.
+    =====================================================================================
+-->
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход в админ-панель</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- ===================================================================== -->
+    <!-- ШАПКА САЙТА (НАВИГАЦИЯ) — такая же, как на других страницах            -->
+    <!-- ===================================================================== -->
+    <header>
+        <nav class="navbar">
+            <div class="container">
+                <a href="/" class="logo">PC Configurator</a>
+                <ul class="nav-links">
+                    <li><a href="/"><i class="fas fa-home"></i> Главная</a></li>
+                    <li><a href="/configurator"><i class="fas fa-tools"></i> Собрать ПК</a></li>
+                    <li><a href="/prebuilt-builds"><i class="fas fa-box"></i> Готовые сборки</a></li>
+                    <li><a href="/masters"><i class="fas fa-users"></i> Мастера</a></li>
+                    <li><a href="/my-configurations"><i class="fas fa-save"></i> Мои сборки</a></li>
+                </ul>
+            </div>
+        </nav>
+    </header>
+    
+    <!-- ===================================================================== -->
+    <!-- ФОРМА ВХОДА                                                           -->
+    <!-- ===================================================================== -->
+    <div class="container login-container">
+        <div class="login-card">
+            <h2><i class="fas fa-shield-alt"></i> Админ-панель</h2>
+            
+            <!-- Форма авторизации -->
+            <form id="login-form">
+                <!-- Поле для ввода логина -->
+                <div class="form-group">
+                    <input type="text" id="username" placeholder="Логин" required>
+                </div>
+                
+                <!-- Поле для ввода пароля -->
+                <div class="form-group">
+                    <input type="password" id="password" placeholder="Пароль" required>
+                </div>
+                
+                <!-- Кнопка отправки формы -->
+                <button type="submit" class="btn btn-primary" style="width: 100%;">
+                    <i class="fas fa-sign-in-alt"></i> Войти
+                </button>
+                
+                <!-- Контейнер для отображения ошибки авторизации (изначально скрыт) -->
+                <div id="login-error" class="error-msg" style="display: none;"></div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- ===================================================================== -->
+    <!-- ПОДКЛЮЧЕНИЕ JAVASCRIPT                                                -->
+    <!-- ===================================================================== -->
+    <script src="/js/admin-login.js"></script>
+</body>
+</html>
